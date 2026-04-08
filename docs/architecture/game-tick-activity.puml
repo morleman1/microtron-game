@@ -1,0 +1,58 @@
+@startuml game-tick-activity
+title GameEngine Tick Activity (One Tick)
+
+start
+
+if (singleplayer mode?) then (yes)
+  :survivalTime += dt;
+endif
+
+if (any player hasActiveInput?) then (yes)
+  :activePlaytime += dt;
+  if (activePlaytime >= 6s?) then (yes)
+    :activePlaytime -= 6s;
+    :SaveManager.addCoins(1);
+  endif
+else (no)
+  :no coin reward (AFK/no input);
+endif
+
+if (timed mode?) then (yes)
+  :timedRemaining -= dt;
+  if (timedRemaining <= 0?) then (yes)
+    :phase = GAME_OVER;
+    stop
+  endif
+endif
+
+:players = snapshot(GameState.players);
+:ensure tracking arrays and worker capacity;
+:update slow zones;
+:update freeze zones;
+:apply slow effects;
+:compute frozen players;
+
+:submit updateSinglePlayer(...)\nfor each player to PlayerLoop-i;
+:await all worker futures (barrier);
+
+:check item collection\n(Item.tryCollect CAS + offer inventory);
+:check item use\n(claim inventory + apply effect);
+:check collisions\n(walls + trail intersections);
+
+if (kills mode and target reached?) then (yes)
+  :phase = GAME_OVER;
+  stop
+endif
+
+if (last survivor mode and round over?) then (yes)
+  :phase = GAME_OVER;
+  stop
+endif
+
+if (not timed and nobody alive?) then (yes)
+  :phase = GAME_OVER;
+  stop
+endif
+
+stop
+@enduml

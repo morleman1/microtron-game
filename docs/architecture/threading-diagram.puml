@@ -1,0 +1,55 @@
+@startuml threading-diagram
+title Threading Model And Shared Resources
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+component "JavaFX Application Thread\n(GameRenderer + UI controllers)" as FX <<thread>>
+component "GameLoop Thread\n(GameEngine @ 144 TPS)" as GL <<thread>>
+component "PlayerLoop-i Threads\n(single-thread executors)" as PL <<thread>>
+component "ItemSpawner Thread\n(ScheduledExecutorService)" as SP <<thread>>
+
+component "GameState" as GS
+component "players\nCopyOnWriteArrayList<Player>" as PLAYERS
+component "items\nCopyOnWriteArrayList<Item>" as ITEMS
+component "teamInventories\nConcurrentHashMap<Integer, TeamInventory>" as INV
+component "slow/freeze zones\nCopyOnWriteArrayList" as ZONES
+component "TeamInventory queue\nclaim()/offer()" as INVQ
+component "SaveManager" as SAVE
+
+GL --> GS : phase + timers
+GL --> PLAYERS : snapshot + update/collision
+GL --> ITEMS : iterate + collect
+GL --> INV : claim/offer by inventory key
+GL --> ZONES : add/tick/remove field zones
+GL --> PL : submit player updates\nthen await Future.get barrier
+GL --> SAVE : addCoins(1) each 6s with active input\n(=10/min, AFK => no reward)
+
+PL --> PLAYERS : updateSinglePlayer(...)
+
+SP --> ITEMS : addItem()
+SP --> GS : read dimensions + gameOver
+
+FX --> GS : read mode/phase/time
+FX --> PLAYERS : read position/state
+FX --> ITEMS : read drawable items
+FX --> INV : read HUD slot content (peek)
+FX --> ZONES : read zone visuals
+
+INV --> INVQ : atomic queue operations
+ITEMS --> GL : Item.tryCollect() CAS winner selection
+
+note right of ITEMS
+  Collection race (same item, same tick):
+  Item.tryCollect() uses atomic CAS,
+  so exactly one player can win.
+end note
+
+note bottom of GS
+  Concurrency controls used in code:
+  - CopyOnWriteArrayList for players/items/zones
+  - ConcurrentHashMap for inventories
+  - volatile phase/timer fields in GameState
+  - GameLoop waits for all player workers per tick
+end note
+
+@enduml

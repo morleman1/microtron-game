@@ -1,0 +1,83 @@
+name: Reliability Daily (GitHub-hosted)
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: reliability-daily-hosted
+  cancel-in-progress: false
+
+jobs:
+  reliability-soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      EVIDENCE_FILE: src/test/output/reliability-evidence.properties
+      RELIABILITY_STANDARD_HOURS: '1.0'
+      RELIABILITY_RELEASE_HOURS: '3.0'
+      RELIABILITY_SESSION_SECONDS: '5.0'
+      RELIABILITY_CORE_CYCLES: '300'
+      RELIABILITY_CORE_SESSION_SECONDS: '0.2'
+      RELIABILITY_SAVE_OPS: '2000'
+      RELIABILITY_MIN_RELEASE_HOURS: '3.0'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Java 21
+      uses: actions/setup-java@v4
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Fix mvnw permissions
+      run: chmod +x ./mvnw
+
+    - name: Generate reliability evidence (4h hosted profile)
+      run: |
+        ./mvnw test \
+          -DgenerateReliabilityEvidence=true \
+          -DreliabilityEvidenceFile="$EVIDENCE_FILE" \
+          -DreliabilityAutoStandardHours="$RELIABILITY_STANDARD_HOURS" \
+          -DreliabilityAutoReleaseHours="$RELIABILITY_RELEASE_HOURS" \
+          -DreliabilityAutoSessionSeconds="$RELIABILITY_SESSION_SECONDS" \
+          -DreliabilityAutoCoreCycles="$RELIABILITY_CORE_CYCLES" \
+          -DreliabilityAutoCoreSessionSeconds="$RELIABILITY_CORE_SESSION_SECONDS" \
+          -DreliabilityAutoSaveOps="$RELIABILITY_SAVE_OPS" \
+          -Dtest=ReliabilityEvidenceAutoGenerationTest
+
+    - name: Validate reliability evidence thresholds
+      run: |
+        ./mvnw test \
+          -DrunReliabilityEvidenceTests=true \
+          -DreliabilityEvidenceFile="$EVIDENCE_FILE" \
+          -DreliabilityMinReleaseHours="$RELIABILITY_MIN_RELEASE_HOURS" \
+          -Dtest=ReliabilitySloEvidenceTest
+
+    - name: Run reliability gate logic tests
+      run: ./mvnw test -Dtest=ReliabilitySloVerificationTest
+
+    - name: Upload reliability evidence artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: reliability-evidence
+        path: ${{ env.EVIDENCE_FILE }}
+        retention-days: 30
+
+    - name: Publish reliability test results
+      if: always()
+      uses: dorny/test-reporter@v1
+      with:
+        name: Reliability Test Results
+        path: target/surefire-reports/TEST-*.xml
+        reporter: java-junit

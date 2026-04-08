@@ -1,0 +1,46 @@
+@startuml setup-sequence
+title Startup And Match Setup Sequence
+autonumber
+
+actor User
+participant Launcher
+participant GameWindowFXML
+participant StartupController
+participant SceneNavigator
+participant LobbyController
+participant MainController
+participant InputManager
+participant GameState
+participant GameRenderer
+participant GameEngine
+participant ItemSpawner
+
+User -> Launcher: Start app
+Launcher -> GameWindowFXML: Application.launch()
+GameWindowFXML -> StartupController: Load Startup.fxml
+GameWindowFXML -> GameWindowFXML: Create Scene + ConsoleOverlay
+GameWindowFXML -> User: Show fullscreen stage
+
+StartupController -> StartupController: Intro video/text sequence
+StartupController -> SceneNavigator: navigateTo("Lobby.fxml")
+SceneNavigator -> LobbyController: Return controller
+
+User -> LobbyController: Configure players, teams, mode
+User -> LobbyController: onStart()
+
+LobbyController -> SceneNavigator: navigateTo("Main.fxml")
+SceneNavigator -> MainController: Return controller
+LobbyController -> MainController: startGame(stage, configs, matchMode, ...)
+
+MainController -> InputManager: attachToScene(scene)
+MainController -> GameState: new GameState(w, h, matchMode)
+MainController -> MainController: createPlayers(configs)
+MainController -> GameRenderer: new + addPlayer(...)
+MainController -> GameEngine: new GameEngine(gameState)
+MainController -> GameEngine: start()
+GameEngine -> ItemSpawner: start()
+MainController -> GameRenderer: start(onFrame)
+MainController -> MainController: startCountdown()
+MainController -> GameState: setPhase(PLAYING)
+
+@enduml

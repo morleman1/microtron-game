@@ -1,0 +1,169 @@
+@startuml class-diagram
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty methods
+
+package "bootstrap" {
+  class Launcher
+  class GameWindowFXML
+}
+
+package "controllers" {
+  class StartupController
+  class LobbyController
+  class MainController
+  class InventoryController
+  class ShopController
+}
+
+package "rendering" {
+  class SceneNavigator
+  class ConsoleOverlay
+  class GameRenderer
+}
+
+package "game" {
+  class GameEngine {
+    - running: boolean
+    - gameThread: Thread
+    - itemSpawner: ItemSpawner
+    - playerExecutors: List<ExecutorService>
+    + start()
+    + stop()
+    + run()
+  }
+
+  class GameState {
+    - players: CopyOnWriteArrayList<Player>
+    - items: CopyOnWriteArrayList<Item>
+    - teamInventories: ConcurrentHashMap<Integer, TeamInventory>
+    - phase: GamePhase
+    + addPlayer(p: Player)
+    + addItem(item: Item)
+    + getPlayers(): List<Player>
+    + getItems(): List<Item>
+  }
+
+  enum GameMode
+  enum MatchMode
+  enum GamePhase
+  class SlowItemFieldZone
+  class FreezeItemFieldZone
+}
+
+package "input" {
+  interface InputController {
+    + getNextDirection(current: Direction): Direction
+    + consumeItemUse(): boolean
+    + hasActiveInput(): boolean
+  }
+
+  class InputManager
+  class KeyboardInputController
+  class GamepadInputController
+  class BotInputController
+}
+
+package "items" {
+  abstract class Item
+  class ShieldItem
+  class SlowItemField
+  class FreezeItemField
+  class ItemSpawner
+  class TeamInventory
+}
+
+package "models" {
+  class Player
+  class TrailSegment
+  enum Direction
+  class PlayerConfig
+  class ShopItem
+  enum BotDifficulty
+}
+
+package "services" {
+  class SaveManager
+  class AudioManager
+  class Catalogs
+}
+
+Launcher --> GameWindowFXML
+GameWindowFXML --> StartupController : loads Startup.fxml
+GameWindowFXML --> ConsoleOverlay
+
+StartupController --> SceneNavigator
+StartupController --> SaveManager
+
+LobbyController --> SceneNavigator
+LobbyController --> AudioManager
+LobbyController --> SaveManager
+LobbyController --> Catalogs
+LobbyController --> MainController : starts game
+
+InventoryController --> SaveManager
+InventoryController --> AudioManager
+InventoryController --> Catalogs
+InventoryController --> SceneNavigator
+
+ShopController --> SaveManager
+ShopController --> Catalogs
+ShopController --> SceneNavigator
+
+MainController --> InputManager
+MainController --> GameState
+MainController --> GameEngine
+MainController --> GameRenderer
+MainController --> SceneNavigator
+MainController --> PlayerConfig
+
+GameEngine --> GameState
+GameEngine --> ItemSpawner
+GameEngine --> Player
+GameEngine --> SaveManager
+GameEngine --> TeamInventory
+
+GameRenderer --> GameState
+GameRenderer --> Player
+GameRenderer --> Item
+GameRenderer --> Catalogs
+
+SceneNavigator --> ConsoleOverlay
+
+InputController <|.. KeyboardInputController
+InputController <|.. GamepadInputController
+InputController <|.. BotInputController
+InputManager --> KeyboardInputController
+InputManager --> InputController
+
+Item <|-- ShieldItem
+Item <|-- SlowItemField
+Item <|-- FreezeItemField
+
+GameState o-- "*" Player
+GameState o-- "*" Item
+GameState o-- "*" TeamInventory
+GameState o-- "*" SlowItemFieldZone
+GameState o-- "*" FreezeItemFieldZone
+GameState --> MatchMode
+GameState --> GameMode
+GameState --> GamePhase
+MatchMode --> GameMode
+
+Player --> Direction
+Player --> TrailSegment
+Player --> InputController
+
+PlayerConfig --> Direction
+PlayerConfig --> BotDifficulty
+
+ItemSpawner --> GameState
+ItemSpawner --> ShieldItem
+ItemSpawner --> SlowItemField
+ItemSpawner --> FreezeItemField
+
+Catalogs --> ShopItem
+AudioManager --> SaveManager
+
+@enduml
+

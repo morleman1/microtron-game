@@ -1,0 +1,803 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.8cm]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{enumitem}
+
+\setstretch{1.1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\hypersetup{hidelinks}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newcommand{\DocumentTitle}{Ausarbeitung}
+\newcommand{\DocumentSubtitle}{Programmentwurf}
+\newcommand{\ProjectName}{Mika Laubert, Tom Springer, Max Orlemann}
+\newcommand{\CourseName}{Software Engineering II}
+\newcommand{\CourseCode}{TES23}
+\newcommand{\Supervisor}{Prof. Dr. Katharina Nerz}
+\newcommand{\Institution}{DHBW Stuttgart}
+\newcommand{\SubmissionDate}{08. April 2026}
+\newcommand{\InstitutionLogoPath}{assets/dhbw-logo.png}
+\newcommand{\AppLogoPath}{assets/app-logo.png}
+\newcommand{\HeaderLogoPath}{assets/dhbw-header-logo.png}
+\newcommand{\AppHeaderLogoHeight}{0.7cm}
+\newcommand{\DhbwHeaderLogoHeight}{0.7cm}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+    \vspace*{1.0cm}
+    \includegraphics[width=0.7\textwidth]{\InstitutionLogoPath}
+    \vspace{1.1cm}
+    %{\Large \Institution \par}
+    \vspace{1.6cm}
+   % {\Huge\bfseries \DocumentTitle \par}
+    \vspace{0.35cm}
+    {\Large \DocumentSubtitle \par}
+    \vspace{1.0cm}
+    {\LARGE\bfseries MicroTron \par}
+    \vfill
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}rl@{}}
+      Modul: & \CourseName \\
+      Kurs: & \CourseCode \\
+      Betreuung: & \Supervisor \\
+      Team: & \ProjectName \\
+      Abgabedatum: & \SubmissionDate \\
+    \end{tabular}
+    \vfill
+    {\large \Institution \\
+    2026 \par}
+  \end{center}
+\end{titlepage}
+\clearpage
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+\setlength{\headheight}{24.26688pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[height=\AppHeaderLogoHeight]{\AppLogoPath}}
+\fancyhead[R]{\includegraphics[height=\DhbwHeaderLogoHeight]{\HeaderLogoPath}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\section*{Inhaltsverzeichnis}
+
+\begin{enumerate}
+  \item \hyperref[sec:projektidee]{Projektidee}
+  \item \hyperref[sec:regeln]{Regeln des Spiels}
+  \item \hyperref[sec:multithreading]{Multithreading Charakter des Spiels}
+  \item \hyperref[sec:requirements]{Requirements}
+  \item \hyperref[sec:test-ci]{Test- und CI-Pipeline}
+  \item \hyperref[sec:qm]{Qualitätsmanagement (QM)}
+  \item \hyperref[sec:patterns]{Designpatterns und Architekturmuster}
+  \item \hyperref[sec:wiederverwendung]{Wiederverwendung von Software (SE-II Einordnung mit Codebelegen)}
+  \item \hyperref[sec:verlaesslichkeit]{Verlässlichkeit}
+  \item \hyperref[sec:quellen]{Quellen}
+\end{enumerate}
+
+\newpage
+
+\section{Projektidee}\label{sec:projektidee}
+
+MicroTron ist ein Echtzeit-Top-Down-Spiel im Stil von Tron-Lightcycles. Das Spiel kann im Singleplayer oder Multiplayer gespielt werden und kombiniert schnelles Aus-weich-Gameplay mit Item-Mechaniken, Teamspiel und Bot-Unterstützung.
+
+Der zentrale Spielgedanke ist einfach: Jede Bewegung hinterlässt einen Trail, der zur Gefahr wird. Wer gegen einen gegnerischen Trail oder gegen den Rand der Karte fährt, stirbt. Daraus entsteht ein taktisches Spiel aus Positionierung, Reaktion und Risiko-Management.
+
+Der Projektumfang geht über den reinen Kernmechanismus hinaus und umfasst:
+
+\begin{itemize}
+  \item mehrere Spielmodi,
+  \item konfigurierbare Lobby (Modus, Teams, Eingabeprofile, Skins und Bot-Setup),
+  \item Tastatur- und Controller-Steuerung,
+  \item Bot-Gegner mit Schwierigkeitsstufen,
+  \item Ingame-Shop und Inventar,
+  \item persistente Spielerprogression (Coins, Unlocks, aktive Cosmetics),
+  \item encrypted game save (AES-verschlüsselte Save-Datei),
+  \item Thread-Sicherheit in der Spielsimulation (thread-safe Collections und atomare Zugriffe).
+\end{itemize}
+
+\section{Regeln des Spiels}\label{sec:regeln}
+
+\subsection{Grundprinzip}
+
+Jeder Spieler steuert ein Motorrad in einer Arena. Das Motorrad bewegt sich kontinuierlich, also ohne Raster; Richtungswechsel sind nur in 90-Grad-Schritten möglich. Hinter dem Motorrad entsteht ein Trail.
+
+Kollisionen:
+
+\begin{itemize}
+  \item Kollision mit Wand: Spieler stirbt.
+  \item Kollision mit gegnerischem Trail: Spieler stirbt.
+  \item Kollision mit eigenem Trail: Spieler stirbt.
+  \item Kollision mit Team-Trail: kein Tod (Friendly-Trail ist erlaubt).
+\end{itemize}
+
+\subsection{Spielmodi}
+
+Es gibt genau vier Modi:
+
+\begin{enumerate}
+  \item Singleplayer (SOLO\_SURVIVAL)
+  \item Multiplayer Last Survivor (MULTIPLAYER\_LAST\_SURVIVOR)
+  \item Multiplayer Timed (MULTIPLAYER\_TIMED)
+  \item Multiplayer Kills (MULTIPLAYER\_KILLS)
+\end{enumerate}
+
+Regelunterschiede:
+
+\begin{itemize}
+  \item Singleplayer: Ziel ist maximale Überlebenszeit.
+  \item Last Survivor: letzte überlebende Person oder letztes überlebendes Team gewinnt.
+  \item Timed: Spiel endet nach Ablauf einer konfigurierten Zeit; höchste Killzahl gewinnt.
+  \item Kills: Spiel endet bei Erreichen eines konfigurierten Kill-Ziels.
+\end{itemize}
+
+\subsection{Trail-Regeln}
+
+\begin{itemize}
+  \item Singleplayer: Trail ist unendlich (kein Trimming).
+  \item Multiplayer: Trail wird auf feste Länge begrenzt und dynamisch getrimmt. Als Kill zählt, wenn ein Spieler in den Trail eines gegnerischen Spielers fährt. Dann bekommt der gegnerische Spieler den Kill gutgeschrieben.
+\end{itemize}
+
+\subsection{Items}
+
+Im Spiel existieren drei Itemtypen:
+
+\begin{enumerate}
+  \item Shield Item
+  \item Slow Field Item
+  \item Freeze Field Item
+\end{enumerate}
+
+Wirkung:
+
+\begin{itemize}
+  \item Shield: Eine Kollision mit Trail wird einmalig absorbiert.
+  \item Slow Field: Gegner im Feld werden für verlangsamt. Dauer 6s
+  \item Freeze Field: Gegner im Feld werden gestoppt. Dauer 2.5s
+\end{itemize}
+
+Spawn-Regeln:
+
+\begin{itemize}
+  \item Singleplayer: nur Shield Items.
+  \item Multiplayer: Shield, Slow und Freeze werden zufällig gespawnt.
+\end{itemize}
+
+\subsection{Ingame-Inventar: Regeln}
+
+\begin{itemize}
+  \item Items werden pro Team bzw. pro Solo-Spieler in einem FIFO-Inventar gespeichert.
+  \item Das zuerst eingesammelte Item wird zuerst benutzt.
+  \item Bei Teaminventar kann immer nur genau ein Spieler ein Item claimen (atomarer Zugriff).
+\end{itemize}
+
+\subsection{Respawn- und Schutzregeln}
+
+Respawn findet nur in Timed- und Kills-Modi statt:
+
+\begin{itemize}
+  \item Respawn-Verzögerung: 2 Sekunden.
+  \item Spawn-Protection: 1 Sekunde. (Während dieser Zeit ist der Spieler unverwundbar und kann keinen Trail erzeugen).
+  \item Während Spawn-Protection wird kein Trail erzeugt.
+\end{itemize}
+
+Im Last-Survivor- und Singleplayer-Modus gibt es keinen Respawn.
+
+\subsection{Coins und AFK-Regel}
+
+\begin{itemize}
+  \item Coins werden über aktive Spielzeit im Match vergeben.
+  \item Es werden 10 Coins pro aktiver Spielminute gutgeschrieben (entspricht 1 Coin pro 6 Sekunden aktiver Eingabe).
+  \item Die Coins sind pro Gerät persistent und können im Shop für Cosmetics oder Audio-Inhalte ausgegeben werden.
+  \item AFK-Zeit (keine aktive Eingabe) wird nicht belohnt.
+\end{itemize}
+
+\subsection{Pause und Neustart}
+
+\begin{itemize}
+  \item ESC pausiert das Spiel.
+  \item Fortsetzen erfolgt über einen 3-2-1-Countdown.
+  \item Bei Game Over kann mit R neu gestartet werden.
+\end{itemize}
+
+\section{Multithreading Charakter des Spiels}\label{sec:multithreading}
+
+\subsection{Thread-Übersicht}
+
+\begin{longtable}{|L{0.24\textwidth}|L{0.34\textwidth}|L{0.34\textwidth}|}
+\hline
+\textbf{Thread} & \textbf{Aufgabe} & \textbf{Notwendigkeit} \\
+\hline
+JavaFX Application Thread & UI, Rendering, Overlays, Scene-Interaktion & Muss reaktionsschnell bleiben und darf nicht durch Spiellogik blockiert werden \\
+\hline
+GameLoop Thread & Hauptlogik mit fester Tickrate (144 TPS), Kollisionen, Moduslogik & Zentrale Echtzeit-Simulation \\
+\hline
+PlayerLoop-i Threads & Pro Spieler ein dedizierter Worker für Bewegungsupdate & Parallele Spielerupdates pro Tick \\
+\hline
+ItemSpawner Thread & Zeitgesteuertes Item-Spawning im Hintergrund & Entkoppelt Spawn-Timing von der Tick-Schleife \\
+\hline
+\end{longtable}
+
+\subsection{Gemeinsam genutzte Ressourcen und Schutz}
+
+\begin{longtable}{|L{0.28\textwidth}|L{0.30\textwidth}|L{0.34\textwidth}|}
+\hline
+\textbf{Ressource} & \textbf{Zugriff aus mehreren Threads} & \textbf{Schutzmechanismus} \\
+\hline
+Player-Liste, Item-Liste, Zone-Listen & GameLoop, Renderer, Spawner & CopyOnWriteArrayList \\
+\hline
+Player-Worker-Liste & GameLoop + Lifecycle (Start/Stop) & synchronized (workerLock) \\
+\hline
+Team-Inventare & GameLoop, Renderer & ConcurrentHashMap \\
+\hline
+Item-Queue im Teaminventar & mehrere Spieler können gleichzeitig auslösen & ConcurrentLinkedQueue (claim/offer) \\
+\hline
+Item-Collection-Status & mehrere Spieler können dasselbe Item erreichen & AtomicBoolean mit CAS (tryCollect) \\
+\hline
+Trail-Daten pro Spieler & PlayerWorker + Renderer & ReadWriteLock + volatile Felder \\
+\hline
+Spielphase und Timer & GameLoop + Renderer & volatile Felder in GameState \\
+\hline
+Save-Daten (Coins/Unlocks) & mehrere Stellen im Spiel & synchronisierter Zugriff über SaveManager-Lock \\
+\hline
+\end{longtable}
+
+\subsection{Konsistenzstrategie}
+
+Der GameLoop startet pro Tick parallele Player-Updates und wartet anschließend auf alle Futures (Barrier-Synchronisation). Erst danach folgen Item-Collection, Item-Use und Kollisionen. Dadurch entsteht pro Tick ein konsistenter Zustand ohne Race Conditions zwischen Bewegungs- und Regelphase.
+
+\subsection{Warum Multithreading hier essenziell ist}
+
+Ohne Nebenläufigkeit würden Rendering, Eingaben, Spawn-Logik und die parallelen Updates mehrerer Bot- und Spielerinstanzen auf einem Thread konkurrieren. Entscheidend ist dabei weniger eine hohe Zahl menschlicher Spieler, sondern vor allem die zusätzliche Bot-Logik, die kontinuierlich Bewegungsentscheidungen berechnet und damit dauerhaft Rechenzeit bindet. Bei 144 TPS wäre ohne diese Aufteilung eine flüssige Darstellung mit stabiler Eingabereaktion nicht mehr verlässlich erreichbar. Die gewählte Architektur trennt UI und Simulation sauber. Dadurch wird erst die Echtzeitspielbarkeit möglich.
+
+\subsection{Thread-Erstellung und Startstrategie}
+
+\begin{itemize}
+  \item Das Spiel nutzt getrennte Threads für Hauptschleife, Item-Spawning und Spieler-Updates.
+  \item Die Hauptschleife läuft kontinuierlich und steuert die Simulation mit fester Tickrate.
+  \item Das Item-Spawning läuft im Hintergrund und ist vom eigentlichen Spieltick entkoppelt.
+  \item Pro Spieler gibt es einen eigenen Worker, damit Bewegungen parallel berechnet werden können.
+  \item Zusätzliche Aufgaben werden kontrolliert gestartet und nicht "nebenbei" erzeugt.
+\end{itemize}
+
+\subsection{Steuerung der Threads und Lebenszyklus}
+
+\begin{itemize}
+  \item Beim Beenden wird erst die Hauptschleife gestoppt, danach werden Spawner und Worker sauber beendet.
+  \item In der Pausenphase wird die Schleife gezielt verlangsamt, um unnötige CPU-Last zu vermeiden.
+  \item Das Timing ist so ausgelegt, dass die Zielrate von 144 TPS stabil gehalten wird.
+  \item Unterbrechungen werden sauber verarbeitet, damit keine hängenden Threads zurückbleiben.
+  \item Hintergrund-Threads blockieren das Beenden des Prozesses nicht.
+\end{itemize}
+
+\subsection{Datentransport und Nebenläufigkeitsmuster}
+
+\begin{longtable}{|L{0.25\textwidth}|L{0.41\textwidth}|L{0.26\textwidth}|}
+\hline
+\textbf{Muster} & \textbf{Umsetzung im Projekt} & \textbf{Nutzen} \\
+\hline
+Producer-Consumer & \texttt{ItemSpawner} produziert Items asynchron, GameLoop konsumiert/verarbeitet & Entkoppelte Spawn-Zeiten ohne Blockade der Tick-Schleife \\
+\hline
+Barrier-Synchronisation & Pro Tick \texttt{submit(...)} je Spieler und danach \texttt{Future.get()} auf alle Tasks & Deterministischer Tick-Zustand vor Kollision/Item-Phase \\
+\hline
+Snapshot-Reads & \texttt{CopyOnWriteArrayList} für Player/Items/Zonen & Sichere Iteration trotz paralleler Änderungen \\
+\hline
+Shared-Queue-FIFO & \texttt{TeamInventory} mit \texttt{ConcurrentLinkedQueue} (\texttt{offer}/\texttt{claim}) & Teamweites Inventar bleibt atomar und fair (FIFO) \\
+\hline
+Atomare Event-Übergabe & \texttt{AtomicBoolean} (z. B. Item-Use, Item-Collect) & Kein Doppel-Auslösen bei gleichzeitigem Zugriff \\
+\hline
+\end{longtable}
+
+\subsection{Spezifische Gefahren und Gegenmaßnahmen}
+
+\begin{longtable}{|L{0.25\textwidth}|L{0.34\textwidth}|L{0.33\textwidth}|}
+\hline
+\textbf{Gefahr} & \textbf{Typischer Auslöser im Spiel} & \textbf{Gegenmaßnahme im Code} \\
+\hline
+Check-then-act Race beim Item-Sammeln & Zwei Spieler überlappen dasselbe Item im selben Tick & \texttt{AtomicBoolean}\allowbreak\texttt{.compareAndSet}\allowbreak\texttt{(false, true)} in \texttt{Item.tryCollect()} \\
+\hline
+Doppel-Claim im Team-Inventar & Zwei Teammitglieder nutzen Item gleichzeitig & Atomarer \texttt{poll()} auf \texttt{ConcurrentLinkedQueue} in \texttt{TeamInventory} \\
+\hline
+Inkonsistente Listen-/Iterator-Zustände & Spawner schreibt, während Loop/Renderer iteriert & \texttt{CopyOnWriteArrayList} in \texttt{GameState} \\
+\hline
+Sichtbarkeitsfehler zwischen Threads & FX-Thread liest Zustand, GameLoop schreibt & \texttt{volatile}-Felder für Phase/Timer/Statuswerte \\
+\hline
+Inkonsistenter Trail-Read bei Parallelzugriff & Renderer liest, Worker schreibt Segmentdaten & \texttt{ReadWriteLock} + volatile Segment-Endpunkte im \texttt{Player} \\
+\hline
+Blockierte oder hängende Rest-Threads nach Stop/Restart & Alte Worker bleiben aktiv & Explizites Shutdown (\texttt{join}, \texttt{shutdownNow}) + Daemon-Threads \\
+\hline
+\end{longtable}
+
+Liveness-Probleme (Deadlock/Livelock/Starvation) werden durch kurze kritische Abschnitte, wenig Lock-Verschachtelung und klar getrennte Verantwortlichkeiten minimiert.
+
+\section{Requirements}\label{sec:requirements}
+
+\subsection{Funktionale Requirements (FR)}
+
+{\small
+\begin{longtable}{|L{0.07\textwidth}|L{0.31\textwidth}|L{0.25\textwidth}|L{0.29\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Requirement (final erfüllt)} & \textbf{Verifizierbares Akzeptanzkriterium} & \textbf{Nachweis im finalen Stand} \\
+\hline
+FR-01 & Das Spiel ist als Top-Down-UI mit JavaFX spielbar. & Das Spiel startet über \texttt{Launcher} und eine Matchrunde ist in der Main-Scene spielbar. & \texttt{Launcher}, \texttt{MainController}, \texttt{GameRenderer} \\
+\hline
+FR-02 & Es existieren die Szenen Startup, Lobby, Main, Inventory und Shop. & Alle fünf FXML-Dateien sind vorhanden und über Navigation erreichbar. & \texttt{Startup.fxml}, \texttt{Lobby.fxml}, \texttt{Main.fxml}, \texttt{Inventory.fxml}, \texttt{Shop.fxml}, \texttt{SceneNavigator} \\
+\hline
+FR-03 & In der Lobby kann zwischen Singleplayer und Multiplayer gewählt werden. & Beide Modi sind auswählbar und ändern Lobby-Verhalten. & \texttt{LobbyController}\allowbreak\texttt{.onSelectSingleplayer}\allowbreak\texttt{/onSelectMultiplayer} \\
+\hline
+FR-04 & Es werden genau vier Spielmodi unterstützt: \texttt{SOLO\_SURVIVAL}, \texttt{MP\_LAST\_SURVIVOR}, \texttt{MULTIPLAYER\_TIMED}, \texttt{MULTIPLAYER\_KILLS}. & \texttt{MatchMode} enthält exakt diese vier Konstanten. & \texttt{MatchMode}, \texttt{GameModeTest}, \texttt{MatchModeTest} \\
+\hline
+FR-05 & Für \texttt{MULTIPLAYER\_TIMED} ist die Dauer konfigurierbar, für \texttt{MULTIPLAYER\_KILLS} das Killziel. & Start ist erst nach Parameterauswahl möglich; Parameter werden an den Matchstart übergeben. & \texttt{LobbyController} (Time/Kill-Overlay), \texttt{MainController} \\
+\hline
+FR-06 & Multiplayer unterstützt 2 bis 6 Spieler. & Spielerzahl ist im MP auf [2..6] begrenzt. & \texttt{LobbyController} (\texttt{MIN\_PLAYERS\_MP=2}, \texttt{MAX\_PLAYERS=6}) \\
+\hline
+FR-07 & Teamspiel wird auf faire Verteilung validiert (4 Spieler: 2/2, 6 Spieler: 3/3 oder 2/2/2). & Ungültige Teamverteilungen blockieren Matchstart mit Fehlermeldung. & \texttt{LobbyController}\allowbreak\texttt{.validateTeam}\allowbreak\texttt{Distribution} \\
+\hline
+FR-08 & Pro Spieler ist Eingabe per Tastatur, Controller oder Bot auswählbar. & Für jeden Slot kann Eingabetyp separat gewählt werden. & \texttt{LobbyController}, \texttt{InputController}-Implementierungen \\
+\hline
+FR-09 & Tastaturbelegung inkl. Item-Taste ist pro Spieler konfigurierbar; Konflikte werden verhindert. & Key-Dialog erkennt doppelte/konfliktäre Bindings und verhindert Übernahme bis zur Korrektur. & \texttt{LobbyController}\allowbreak\texttt{.collectKeyBinding}\allowbreak\texttt{Conflicts} \\
+\hline
+FR-10 & Controller-Eingabe unterstützt D-Pad und Analogstick; Item-Nutzung über Button \texttt{\_0} (Xbox: \texttt{A}, PlayStation: \texttt{Viereck}). & Richtungswechsel funktionieren über POV/X/Y-Achsen; Item-Use auf Button \texttt{\_0} mit Rising-Edge-Logik. & \texttt{GamepadInputController} \\
+\hline
+FR-11 & Bot-Schwierigkeit ist einstellbar (\texttt{Easy}, \texttt{Regular}, \texttt{Hard}). & Lobby bietet drei Bot-Stufen; gewählte Stufe wird in Player-Config übernommen. & \texttt{BotDifficulty}, \texttt{LobbyController}, \texttt{BotDifficultyTest} \\
+\hline
+FR-12 & Spielgeschwindigkeit ist pro Runde wählbar (\texttt{Slow}, \texttt{Regular}, \texttt{Fast}). & Lobby bietet drei Speed-Stufen; gewählter Wert wird an Spielerkonfiguration übergeben. & \texttt{LobbyController}\allowbreak\texttt{.PlayerSpeed} \\
+\hline
+FR-13 & Items spawnen zufällig; im Singleplayer nur Shield, im Multiplayer alle drei Typen. & Spawn-Thread erzeugt im SP ausschließlich \texttt{ShieldItem}, im MP zufällig \texttt{Shield/Slow/Freeze}. & \texttt{ItemSpawner}, \texttt{ItemSpawnerPauseTest} \\
+\hline
+FR-14 & Item-Wirkungen sind korrekt: Shield absorbiert eine Trail-Kollision, Slow = 6s, Freeze = 2.5s. & Item-Effekte werden im Tick-Verlauf mit den definierten Dauern angewendet. & \texttt{GameEngine} (Effektkonstanten/-anwendung), \texttt{ItemTest} \\
+\hline
+FR-15 & Teaminventare arbeiten FIFO und vergeben Items konfliktfrei. & Bei parallelem Zugriff kann ein Item genau einmal geclaimed werden; Reihenfolge bleibt FIFO. & \texttt{TeamInventory}, \texttt{TeamInventoryTest}, \texttt{GameEnginePlayer}\allowbreak\texttt{ThreadingTest} \\
+\hline
+FR-16 & Kollisionen mit Wänden und Trails werden in jedem Tick geprüft. & Tick-Zyklus enthält pro Tick Kollisionserkennung und Reaktion auf Treffer. & \texttt{GameEngine}\allowbreak\texttt{.tick}\allowbreak\texttt{/checkCollisions} \\
+\hline
+FR-17 & In Respawn-Modi respawnen tote Spieler nach 2s. & Respawn läuft nur in \texttt{TIMED/KILLS}; Respawn-Delay beträgt 2.0s. & \texttt{MatchMode}, \texttt{GameEngine} (\texttt{RESPAWN\_DELAY}\allowbreak\texttt{\_SECS}\allowbreak\texttt{=2.0}), \texttt{PlayerRespawn}\allowbreak\texttt{RaceTest} \\
+\hline
+FR-18 & Respawn beinhaltet 1s Spawn-Protection; währenddessen entsteht kein Trail. & Spawn-Protection ist aktiv nach Respawn, und Trail-Aufbau ist in dieser Phase deaktiviert. & \texttt{GameEngine} (\texttt{SPAWN\_PROTECTION}\allowbreak\texttt{\_SECS}\allowbreak\texttt{=1.0}), \texttt{Player}\allowbreak\texttt{.update} \\
+\hline
+FR-19 & Es gibt ein Live-HUD (Zeit/Killziel/Verbleibende Spieler) und ein Live-Leaderboard in Respawn-Modi. & HUD wird modeabhängig gerendert; Leaderboard erscheint in Respawn-Modi. & \texttt{GameRenderer}\allowbreak\texttt{.initLiveTimer} \\
+\hline
+FR-20 & Das Spiel ist pausierbar; Fortsetzen erfolgt per Countdown. & \texttt{ESC} pausiert/fortsetzt; Resume startet 3-2-1-Countdown vor \texttt{PLAYING}. & \texttt{MainController} (\texttt{registerEscHandler}, \texttt{startCountdown}) \\
+\hline
+FR-21 & Es gibt einen Shop mit Coins, Raritäten und kaufbaren Cosmetics/Audio-Inhalten. & Shop zeigt Katalogeinträge inkl. Preis/Rarity und erlaubt Kauf bei ausreichenden Coins. & \texttt{ShopController}, \texttt{Catalogs}, \texttt{ShopInventory}\allowbreak\texttt{CatalogTest} \\
+\hline
+FR-22 & Es gibt ein Inventar mit gekauften Inhalten und toggelbaren Audio-Inhalten. & Inventar zeigt Besitzstände; Musik/Startup-Sound sind aktivierbar/deaktivierbar. & \texttt{InventoryController}, \texttt{SaveManager}, \texttt{MusicIdCodecTest}, \texttt{DeathSoundCatalogTest} \\
+\hline
+FR-23 & Coins werden über aktive Spielzeit vergeben (10 Coins/Minute; AFK ohne Belohnung). & Coin-Vergabe erfolgt in 6s-Intervallen nur bei aktiver Eingabe. & \texttt{GameEngine} (\texttt{COIN\_REWARD}\allowbreak\texttt{\_INTERVAL}\allowbreak\texttt{\_SECS}\allowbreak\texttt{=6.0}, Active-Input-Check) \\
+\hline
+FR-24 & Fortschritt (Coins, Unlocks, aktive Items) wird persistent gespeichert. & Änderungen an Coins/Unlocks/Active-State werden gespeichert und beim Start geladen. & \texttt{SaveManager} \\
+\hline
+FR-25 & Friendly-Trail-Regel: Teammitglieder sterben nicht an Team-Trails. & Kollision gegen Trail desselben Teams wird übersprungen. & \texttt{GameEngine}\allowbreak\texttt{.checkPlayerTrail}\allowbreak\texttt{Collision} \\
+\hline
+FR-26 & Bei Game Over ist Neustart mit Taste \texttt{R} möglich. & In \texttt{GAME\_OVER} startet \texttt{R} sofort eine neue Runde mit aktueller Konfiguration. & \texttt{MainController}\allowbreak\texttt{.onFrame} \\
+\hline
+\end{longtable}
+}
+
+\subsection{Nichtfunktionale Requirements (NFR)}
+
+{\small
+\begin{longtable}{|L{0.08\textwidth}|L{0.30\textwidth}|L{0.27\textwidth}|L{0.27\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Requirement (final erfüllt)} & \textbf{Verifizierbares Akzeptanzkriterium} & \textbf{Nachweis im finalen Stand} \\
+\hline
+NFR-01 & Die Simulation läuft mit fester Tickrate von 144 TPS. & Der Loop verwendet festen Zeitschritt mit \texttt{TICKS\_PER\_SECOND = 144} und \texttt{dt = 1/144}. & \texttt{GameEngine} \\
+\hline
+NFR-02 & Gemeinsame Ressourcen sind nebenläufigkeitssicher geschützt. & Shared-Daten nutzen thread-safe Collections, atomare Operationen und Locks entsprechend Zugriffsmuster. & \texttt{GameState}, \texttt{Player}, \texttt{TeamInventory}, \texttt{GameStateConcurrency}\allowbreak\texttt{Test}, \texttt{PlayerConcurrency}\allowbreak\texttt{Test}, \texttt{GameEngineRespawn}\allowbreak\texttt{RaceTest} \\
+\hline
+NFR-03 & Eingaben werden latenzarm und reproduzierbar verarbeitet. & Eingaben werden pro Frame/Tick gepollt; Item-Use nutzt consume-/Rising-Edge-Semantik statt Auto-Repeat. & \texttt{InputManager}, \texttt{KeyboardInput}\allowbreak\texttt{Controller}, \texttt{GamepadInput}\allowbreak\texttt{Controller} \\
+\hline
+NFR-04 & Regelauswertung bleibt trotz Parallelisierung deterministisch und konsistent. & Pro Tick werden Player-Updates parallel ausgeführt und vor Regelphase vollständig synchronisiert (Barrier). & \texttt{GameEngine} (Future-Barrier), \texttt{GameEnginePlayer}\allowbreak\texttt{ThreadingTest} \\
+\hline
+NFR-05 & Szenenwechsel bleiben stabil (keine doppelten Handler, sauberes Cleanup). & Event-Handler/Filter werden vor Neu-Registrierung entfernt; Cleanup stoppt Engine/Renderer und löst Handler. & \texttt{SceneNavigator}, \texttt{MainController}\allowbreak\texttt{.cleanup}\allowbreak\texttt{/registerEscHandler}, \texttt{InputManager}\allowbreak\texttt{.attachToScene} \\
+\hline
+NFR-06 & Persistenz ist gegen triviale Manipulation geschützt. & Save-Datei wird mit AES ver- und entschlüsselt; fehlerhafte Saves führen zu kontrolliertem Fallback. & \texttt{SaveManager} \\
+\hline
+NFR-07 & Die Codebasis ist wartbar strukturiert. & Klare Pakettrennung (Controller, Game, Models, Input, Rendering, Data/Catalog/Audio) mit klaren Verantwortlichkeiten. & Paketstruktur unter \texttt{src/main/java/com}\allowbreak\texttt{/morleman}\allowbreak\texttt{/microtron} \\
+\hline
+NFR-08 & Build und Tests laufen automatisiert lokal und in CI. & \texttt{mvnw clean verify} ist reproduzierbar; CI-Workflows führen Build, Tests und Reports automatisiert aus. & \texttt{mvnw}/\texttt{mvnw.cmd}, \texttt{.github/workflows/*}, Surefire-Reports \\
+\hline
+\end{longtable}
+}
+\newpage
+\section{Test- und CI-Pipeline}\label{sec:test-ci}
+
+Die Qualitätssicherung basiert auf automatisierten JUnit-5-Tests und einer durchgängigen Maven/CI-Ausführung.
+
+\subsection{JUnit-Teststrategie}
+
+Die Tests sind als Unit- und Concurrency-Tests aufgebaut (aktuell 22 Testklassen in \texttt{src/test/java}).
+
+Schwerpunkte:
+
+\begin{itemize}
+  \item \textbf{Spiel- und Moduslogik:} z. B. GameModeTest, MatchModeTest.
+  \item \textbf{Nebenläufigkeit/Race Conditions:} z. B. GameEnginePlayerThreadingTest, GameEngineRespawnRaceTest, PlayerRespawnRaceTest, GameStateConcurrencyTest.
+  \item \textbf{Items und Inventar:} z. B. ItemTest, TeamInventoryTest, ItemSpawnerPauseTest.
+  \item \textbf{Modell- und Kataloglogik:} z. B. PlayerConfigTest, TrailSegmentTest, ShopInventoryCatalogTest, MusicIdCodecTest.
+  \item \textbf{Verlässlichkeit (Frage 3/4):} in zwei Stufen:
+  \begin{itemize}
+    \item \textbf{Schnelle Gate-Logiktests:} \texttt{ReliabilitySloVerificationTest} prüft Formeln/Grenzwerte ohne stundenlange Laufzeit.
+    \item \textbf{Automatische Evidence-Erzeugung + Validierung:} \\
+    \texttt{ReliabilityEvidenceAutoGenerationTest} erzeugt die Properties-Datei aus Laufdaten; \texttt{ReliabilitySloEvidenceTest} validiert diese Datei gegen die dokumentierten Schwellwerte.
+  \end{itemize}
+\end{itemize}
+
+Damit werden nicht nur korrekte Regeln geprüft, sondern auch gezielt die fehleranfälligen Parallelitätsstellen der Spielsimulation.
+
+\subsection{Lokaler Test- und Buildablauf}
+
+Vor einem Commit wird ein vollständiger Maven-Lauf mit Tests ausgeführt:
+
+\begin{itemize}
+  \item Windows: \texttt{.\textbackslash mvnw.cmd clean verify}
+  \item Linux/macOS: \texttt{./mvnw clean verify}
+\end{itemize}
+
+Der Lauf kompiliert das Projekt, führt alle JUnit-Tests über Surefire aus und erzeugt Testreports unter target/surefire-reports.
+
+\subsection{CI-Pipeline (GitHub Actions)}
+
+Die Ausführung ist in zwei Workflows getrennt, damit Langläufe die Standard-CI nicht blockieren:
+
+\begin{enumerate}
+  \item \textbf{Standard-CI} (\texttt{.github/workflows/build.yml})
+  \begin{itemize}
+    \item Trigger: Push und Pull Request.
+    \item Ablauf: Checkout, Java 21 (Temurin), \texttt{./mvnw clean verify}, Upload von JAR und JUnit-Reports.
+  \end{itemize}
+
+  \item \textbf{Verlässlichkeits-Nachweis} (\texttt{.github/workflows/reliability-24h.yml})
+  \begin{itemize}
+    \item Trigger: täglich per Cron (alle 24h) und optional manuell\\ (\texttt{workflow\_dispatch}).
+    \item Ablauf: \texttt{ReliabilityEvidenceAutoGenerationTest} mit 4h-Hosted-Profil (1h Standard + 3h Release), danach \texttt{ReliabilitySloEvidenceTest} sowie \texttt{ReliabilitySloVerificationTest}.
+    \item Runner: GitHub-hosted (\texttt{ubuntu-latest}).
+  \end{itemize}
+\end{enumerate}
+
+Hinweis: Auf GitHub-hosted Actions-Runnern ist die Laufzeit pro Job auf unter 6 Stunden begrenzt. Daher ist der tägliche CI-Verlässlichkeitslauf auf 4 Stunden ausgelegt.
+
+Damit bleibt die normale CI schnell, während der vollständige Reliability-Nachweis regelmäßig automatisiert wird.
+
+\section{Qualitätsmanagement (QM)}\label{sec:qm}
+
+\subsection{QM-Verständnis im Projekt}
+
+Für dieses Projekt bedeutet Qualität: Das System erfüllt die funktionalen und nichtfunktionalen Anforderungen reproduzierbar. Dafür sorgen sauberer Code, automatisierte Tests und ein reproduzierbarer Build.
+
+\subsection{Produktqualität vs. Prozessqualität}
+
+\begin{itemize}
+  \item Produktqualität: wird über Anforderungen, automatisierte Tests und die im Abschnitt "Verlässlichkeit" definierten Metrik-Ziele abgesichert.
+  \item Prozessqualität: wird über standardisierte Abläufe (Maven-Wrapper, einheitlicher Build/Test-Flow, strukturierte Paketarchitektur, dokumentierte Anforderungen) unterstützt.
+\end{itemize}
+
+Prozessqualität und Produktqualität hängen zusammen: Ein sauberer, konsistenter Prozess macht ein stabiles Produkt wahrscheinlicher, ersetzt aber nicht die kontinuierliche Prüfung des Produkts.
+
+\subsection{Konkrete QM-Aktivitäten im Projekt}
+
+\begin{enumerate}
+  \item Verifikation gegen Anforderungen:
+  \begin{itemize}
+    \item Anforderungen sind funktional/nichtfunktional explizit dokumentiert und werden über Tests sowie Integrationslauf (\texttt{mvnw clean verify}) geprüft.
+  \end{itemize}
+
+  \item Reviews/Inspektionen:
+  \begin{itemize}
+    \item Code- und Teständerungen werden per Pull-Request-Workflow geprüft \\(Peer-Review).
+    \item Fokus liegt auf Fehlern, Nebenläufigkeitsrisiken und Regelkonformität.
+  \end{itemize}
+
+  \item Standards:
+  \begin{itemize}
+    \item Produktstandards: Pakettrennung (\texttt{controllers}, \texttt{game}, \texttt{input}, \texttt{items}, \\ \texttt{models}, \texttt{rendering}, \texttt{data}, \texttt{catalog}).
+    \item Prozessstandards: reproduzierbarer Maven-Build mit Wrapper und einheitlicher Testausführung lokal/CI.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Messbare QM-Indikatoren (im Repository belegbar)}
+
+\begin{itemize}
+  \item 22 JUnit-Testklassen unter \texttt{src/test/java}.
+  \item Mehrere gezielte Concurrency-/Race-Tests \\ (z. B. \texttt{GameStateConcurrencyTest}, \texttt{GameEngineRespawnRaceTest}, \\ \texttt{PlayerRespawnRaceTest}, \texttt{PlayerTrailTrimmingRaceTest}).
+  \item Reproduzierbarer Build- und Testnachweis über \texttt{mvnw}/\texttt{mvnw.cmd} und Surefire-Reports in \texttt{target/surefire-reports}.
+\end{itemize}
+
+Damit wird QM im Projekt nicht nur beschrieben, sondern über konkrete, wiederholbare Nachweise angewendet.
+\newpage
+\section{Designpatterns und Architekturmuster}\label{sec:patterns}
+
+\begin{longtable}{|L{0.26\textwidth}|L{0.39\textwidth}|L{0.27\textwidth}|}
+\hline
+\textbf{Muster} & \textbf{Umsetzung im Projekt} & \textbf{Nutzen} \\
+\hline
+Schichten-/Modulstruktur & controller, game, input, models, items, rendering, data/audio/catalog & Single Responsibility Principle \\
+\hline
+Strategy Pattern & InputController mit Implementierungen für Keyboard, Gamepad, Bot & Austauschbare Steuerungslogik pro Spieler \\
+\hline
+State Pattern & GamePhase (LOBBY, COUNTDOWN, PLAYING, PAUSED, GAME\_OVER) & Eindeutige Zustandsübergänge und weniger Sonderfälle \\
+\hline
+Singleton & SaveManager, AudioManager, ConsoleOverlay & Zentraler Zugriff auf globale Dienste \\
+\hline
+Producer-Consumer / Scheduler & ItemSpawner produziert Items asynchron, GameLoop konsumiert/verarbeitet & Entkoppeltes Timing, stabilere Hauptschleife \\
+\hline
+Snapshot-orientierte Concurrency & CopyOnWrite-Strukturen für Leser/Schreiber-Parallelität & Lock-arme Read-last-Szenarien \\
+\hline
+\end{longtable}
+
+\section{Wiederverwendung von Software}\label{sec:wiederverwendung}
+
+\subsection{Wiederverwendung von Objekten und Funktionen}
+
+Konkrete Beispiele:
+
+\begin{itemize}
+  \item JavaFX als wiederverwendetes Framework für UI, FXML, Rendering und Media (\texttt{javafx-controls}, \texttt{javafx-fxml}, \texttt{javafx-media} in \texttt{pom.xml}).
+  \item JInput als wiederverwendete Bibliothek für Controller-Unterstützung \\(\texttt{jinput} in \texttt{pom.xml}, Nutzung in \texttt{GamepadInputController}).
+  \item JUnit 5 als wiederverwendete Testbibliothek \\(\texttt{junit-jupiter-api}, \texttt{junit-jupiter-engine} in \texttt{pom.xml}).
+\end{itemize}
+
+Nutzen: Kernfunktionen (UI, Eingabegeräte, Testinfrastruktur) werden nicht neu entwickelt, sondern auf bewährten Bausteinen aufgebaut.
+\newpage
+\subsection{Wiederverwendung von Komponenten}
+
+Konkrete Beispiele:
+
+\begin{itemize}
+  \item Eingabekomponente über \texttt{InputController} mit mehreren Implementierungen (\texttt{KeyboardInput-}, \texttt{GamepadInput-}, und \texttt{BotInputController}), einheitlich verwendet im \texttt{MainController}.
+  \item Item-Komponente über abstrakte Basisklasse \texttt{Item}; konkrete Typen \\(\texttt{ShieldItem}, \texttt{SlowItemField}, \texttt{FreezeItemField}) nutzen dieselbe Grundlogik.
+  \item Katalogkomponente \texttt{Catalogs} für zentrale Shop-, ID- und Ressourcenlogik, wiederverwendet in \texttt{ShopController}, \texttt{InventoryController}, \texttt{LobbyController}, \texttt{GameRenderer} und \texttt{AudioManager}.
+  \item Persistenzkomponente \texttt{SaveManager} als zentraler Dienst für Coins/Unlocks/\\aktive Items, wiederverwendet in mehreren Controllern sowie in \texttt{AudioManager} und \texttt{GameEngine}.
+\end{itemize}
+
+Nutzen: Änderungen an gemeinsamem Verhalten werden an einer Stelle vorgenommen und wirken konsistent in allen nutzenden Modulen.
+
+\subsection{Wiederverwendung von Konzepten}
+
+Konkrete Beispiele:
+
+\begin{itemize}
+  \item Strategy-Konzept für Eingabe: austauschbare Steuerungsstrategien über dieselbe Schnittstelle.
+  \item State-Konzept über \texttt{GamePhase} und \texttt{GameMode} zur Wiederverwendung konsistenter Zustandslogik.
+  \item Producer-Consumer/Scheduler-Konzept durch \texttt{ItemSpawner} (asynchrones Erzeugen) und Verarbeitung im GameLoop.
+\end{itemize}
+
+Nutzen: Bewährte Lösungsansätze werden mehrfach in unterschiedlichen Teilen des Systems angewandt, anstatt neue Einzelmechanismen zu bauen.
+
+\subsection{Wiederverwendung ganzer Systeme / Produktlinie}
+
+Im aktuellen Projektstand ist keine eigene Softwareproduktlinie mit mehreren auslieferbaren Produktvarianten implementiert. Nachweisbar ist stattdessen vor allem Komponenten-, Bibliotheks- und Konzeptwiederverwendung.
+
+\section{Fragen zu Verlässlichkeit}\label{sec:verlaesslichkeit}
+
+\subsection{Welche Folgen könnte ein Systemausfall Ihres Spiels haben? Wie kritisch bewerten Sie dies?}
+
+Fehlerquellen, die berücksichtigt werden müssen:
+
+\begin{enumerate}
+  \item Hardwareausfall (z. B. Controller-Disconnect, Treiberproblem, instabiles System): führt zu Eingabeausfällen, Lag oder Match-Abbruch.
+  \item Softwareausfall (z. B. Crash, Deadlock, Race Condition, Save-Fehler): führt zu Rundenabbruch und ggf. Verlust von Coins/Unlocks.
+  \item Bedienungsfehler (z. B. falsche Eingabeprofile, unbeabsichtigtes Pausieren, Fehlbedienung in Lobby/Shop): führt zu Fehlkonfigurationen und unfairer Spielsituation.
+\end{enumerate}
+
+Häufigste Fehlerquelle:
+
+\begin{itemize}
+  \item Bedienungsfehler treten im normalen Spielbetrieb am häufigsten auf.
+  \item Softwareausfälle sind seltener, haben aber meist die stärkeren technischen Folgen.
+  \item Hardwareausfälle sind in der Regel am seltensten.
+\end{itemize}
+
+Mögliche Folgen im Spiel:
+
+\begin{enumerate}
+  \item Laufendes Match bricht ab (Crash/Freeze): aktueller Spielstand der Runde geht verloren.
+  \item Save-Datei wird beschädigt: Coins/Unlocks können verloren gehen.
+  \item Eingaben werden falsch oder verzögert verarbeitet: Spiel wird unfair bzw. unspielbar.
+\end{enumerate}
+
+Kritikalität:
+
+\begin{itemize}
+  \item Sicherheitskritisch: nein.
+  \item Geschäfts-/Nutzerkritisch: mittel.
+\end{itemize}
+
+Begründung: Es entstehen keine physischen oder rechtlichen Risiken, aber Stabilität beeinflusst direkt Spielspaß und Akzeptanz.
+
+\subsection{Welche Mechanismen haben Sie verwendet, um die Verlässlichkeit Ihres Spiels zu erhöhen?}
+
+Technische Mechanismen:
+
+\begin{enumerate}
+  \item Nebenläufigkeitsschutz mit CopyOnWriteArrayList, ConcurrentHashMap, ConcurrentLinkedQueue.
+  \item Atomare Item-Vergabe über compareAndSet in Item.tryCollect().
+  \item ReadWriteLock für Trail-Daten im Player-Modell.
+  \item Volatile Felder für Phase- und Timer-Sichtbarkeit zwischen Threads.
+  \item Tick-Barrier (Future.get auf alle Player-Worker), bevor Regeln ausgewertet werden.
+  \item Spawn-Protection und Countdown-Resume zur Entschärfung unfairer Wiedereinstiege.
+  \item Persistenz mit AES-verschlüsselter Save-Datei.
+\end{enumerate}
+
+Prozessuale Mechanismen:
+
+\begin{enumerate}
+  \item Pull-Request-Workflow mit Review.
+  \item Zwei GitHub-Actions-Workflows: schnelle Standard-CI für Push/PR und separater täglicher Reliability-Check.
+  \item Concurrency-Tests für Item-Races, Team-Inventar und Player-Threading.
+\end{enumerate}
+\newpage
+\subsection{Welche Metriken für Zuverlässigkeit und Verfügbarkeit sind Ihrer Meinung nach für Ihr Spiel am besten geeignet? Welche Wahrscheinlichkeits-Werte würden Sie verlangen?}
+
+Für MicroTron sind ROCOF/MTTF und AVAIL die Hauptmetriken; POFOD wird ergänzend für seltene, aber kritische Einzeloperationen genutzt.
+
+Für die Zielwerte haben wir externe Vergleichswerte herangezogen:
+
+{\small
+\begin{longtable}{|L{0.23\textwidth}|L{0.20\textwidth}|L{0.24\textwidth}|L{0.25\textwidth}|}
+\hline
+\textbf{Quelle} & \textbf{Vergleichswert} & \textbf{Übertragbarkeit auf MicroTron} & \textbf{Abgeleitete Entscheidung} \\
+\hline
+\href{https://aws.amazon.com/gamelift/sla/}{AWS GameLift Servers SLA (Gaming-Infrastruktur)} & 99,95 \% Region-Level, 99,9 \% Request-SLA, 99,5 \% Instance-Level & Vergleichbar als Referenz für "guten" Betriebsstandard in Online-Games; aber Cloud-SLA misst primär Backend-Uptime mit Redundanz, nicht lokale Client-/Treiberfehler & Wir setzen für lokale Core-Features bewusst niedriger an: $AVAIL_{Core} \ge 0{,}99$ \\
+\hline
+\href{https://developer.android.com/topic/performance/vitals/crash}{Android vitals (Google Play)} & "Bad Behavior" ab 1,09 \% nutzerwahrgenommener Crash-Rate (entspricht 98,91 \% crash-frei) & Nutzernaher Qualitätsmaßstab für interaktive Consumer-Software & Unsere Crash-/Fehlerziele liegen strenger bzw. mindestens im gleichen Größenbereich \\
+\hline
+\href{https://sre.google/workbook/implementing-slos/}{Google SRE Workbook} & 100 \% ist kein sinnvoller Zielwert; jede zusätzliche "Nine" erhöht Kosten überproportional & Gut übertragbar auf ein studentisches Spielprojekt mit begrenzter Entwicklungszeit & Wir wählen bewusst erreichbare, messbare SLO-Ziele statt unrealistischer 100 \% \\
+\hline
+\end{longtable}
+}
+
+\textbf{Legende:}
+
+\begin{itemize}
+  \item \textbf{SLA (Service Level Agreement):} Vertraglich zugesicherte Verfügbarkeits- bzw. Qualitätsziele eines Dienstes.
+  \item \textbf{SRE (Site Reliability Engineering):} Ansatz zur Sicherstellung von Zuverlässigkeit und Verfügbarkeit von Systemen.
+  \item \textbf{Region-Level:} Verfügbarkeit auf Ebene einer gesamten Cloud-Region.
+  \item \textbf{Request-Level:} Erfolgsquote einzelner Anfragen an den Dienst.
+  \item \textbf{Instance-Level:} Verfügbarkeit einer einzelnen Server-Instanz.
+\end{itemize}
+
+\begin{enumerate}
+  \item Laufender Spielbetrieb (Crash/Freeze während eines Matches)
+  \begin{itemize}
+    \item Geeignete Metrik: ROCOF bzw. MTTF.
+    \item Zielwert:
+  \end{itemize}
+\end{enumerate}
+
+\[
+ROCOF_{Match} \le 0{,}1\ \text{Ausfälle pro Stunde}
+\]
+
+\[
+MTTF_{Match} = \frac{1}{ROCOF_{Match}} \ge 10\ \text{Stunden}
+\]
+
+Praktische Interpretation: In 10 Stunden aufsummierter Match-Zeit sollte maximal ein Crash/Freeze auftreten.
+
+\begin{enumerate}[start=2]
+  \item Verfügbarkeit der Hauptdienste (Spielstart, Lobby, Match-Start, Shop/Inventar)
+  \begin{itemize}
+    \item Geeignete Metrik: AVAIL.
+    \item Zielwert:
+  \end{itemize}
+\end{enumerate}
+
+\[
+AVAIL_{Core} \ge 0{,}99
+\]
+
+Praktische Interpretation: In 300 Start-/Nutzungszyklen dürfen höchstens 3 fehlschlagen.
+
+Begründung für Abweichung von Cloud-SLA-Werten (99,9-99,95 \%):
+
+\begin{itemize}
+  \item Diese SLAs gelten für hochverfügbare, redundant betriebene Serverdienste.
+  \item MicroTron läuft lokal auf Endgeräten und umfasst zusätzliche Ausfallquellen (GPU-Treiber, Controller-Hardware, lokale Ressourcen), die in Cloud-SLAs nicht enthalten sind.
+  \item Für den Projektumfang ist 99 \% zugleich anspruchsvoll und realistisch nachweisbar.
+\end{itemize}
+
+\begin{enumerate}[start=3]
+  \item Seltene, aber kritische Einzeloperationen (Save/Load, Kaufabschluss)
+  \begin{itemize}
+    \item Geeignete Metrik: POFOD.
+    \item Zielwert:
+  \end{itemize}
+\end{enumerate}
+
+\[
+POFOD_{Save/Kauf} \le 0{,}005
+\]
+
+Praktische Interpretation: Höchstens ein Fehlschlag pro 200 Anfragen.
+
+Warum hier strenger?
+
+\begin{itemize}
+  \item Ein Fehler in Save/Kauf trifft direkt den Spielfortschritt (Coins/Unlocks) und wird von Nutzern besonders negativ wahrgenommen.
+  \item Deshalb ist der Zielwert bewusst strenger als der Google-Play-Vergleichswert von 1,09 \% Crash-Rate.
+\end{itemize}
+
+Warum diese Metrik-Kombination insgesamt?
+
+\begin{itemize}
+  \item Nach den Vorlesungsfolien sollten Anforderungen je Ausfallart/Dienst getrennt werden.
+  \item ROCOF/MTTF für kontinuierliche Match-Verarbeitung, AVAIL für Service-\\Verfügbarkeit, POFOD für seltene Einzelanfragen.
+\end{itemize}
+
+\subsection{Beschreiben Sie qualitativ, wie Sie einen Testdatensatz erstellen würden um nachzuweisen, dass Ihre Metrik den gewählten Wahrscheinlichkeits-Wert einhält.}
+
+Vorgehen orientiert am Betriebsprofil und an externen Referenzwerten:
+
+\begin{enumerate}
+  \item Betriebsprofil ableiten (wie wird das System tatsächlich genutzt?)
+  \begin{itemize}
+    \item Für MicroTron werden typische Nutzungen als Eingabe-/ \\ Aufrufklassen beschrieben: normale Steuerung im Match, Spielablaufaufrufe (Pause/Resume/Neustart), Serviceaufrufe (Save/Load/Shop) und seltene Randfälle.
+    \item Das Profil wird aus Playtests und Testlogs geschätzt.
+  \end{itemize}
+
+  \item Datensatzgröße pro Metrik mit Vergleichswerten festlegen
+  \begin{itemize}
+    \item ROCOF/MTTF: NIST gibt für exponentielle Qualifikationstests bei 90 \% Konfidenz den Faktor 2,30 bei 0 erlaubten Fehlern an. Für unser Ziel $MTTF=10h$ ergibt das als Referenz mindestens $23h$ aggregierte Testzeit ohne Fehler.
+    \item AVAIL: Google SRE empfiehlt als robuste Standardauswertung ein Rolling Window von 4 Wochen. Diese Zeitfenster-Idee übertragen wir auf die Verfügbarkeitsbewertung der Core-Zyklen.
+    \item POFOD: Für $POFOD \le 0{,}005$ planen wir mindestens 2.000 Save/Load/\\Kauf-Operationen; damit ist der Schätzwert stabiler als bei sehr kleinen Stichproben.
+  \end{itemize}
+
+  \item Testdatensätze gemäß Wahrscheinlichkeitsverteilung erzeugen
+  \begin{itemize}
+    \item Die Testdaten folgen nicht einer Gleichverteilung, sondern dem Betriebsprofil (häufige Klassen plus Long-Tail seltener Klassen).
+    \item Für jede Profilklasse werden reproduzierbare Sequenzen (Seed-basiert) für Solo/Multiplayer und verschiedene Spielerzahlen erzeugt.
+  \end{itemize}
+
+  \item System mit Datensätzen ausführen und Metriken berechnen
+  \begin{itemize}
+    \item Für jeden Lauf werden Fehlerereignisse, Laufzeit und Kontext (Modus, Spielerzahl, Eingabetyp) protokolliert.
+    \item Daraus werden ROCOF/MTTF, AVAIL und POFOD pro Testfenster berechnet.
+  \end{itemize}
+
+  \item Konkrete Akzeptanz im Projekt
+  \begin{itemize}
+    \item Nur wenn alle Schwellen im definierten Betriebsprofil erfüllt sind, gilt ein Release-Kandidat als freigabefähig:
+    \item Match-Stabilität: im Standard-Gate maximal 1 Crash/Freeze je 10h; zusätzlich vor Release ein 24h-Nachweislauf ohne Crash/Freeze (an NIST-Referenzwert 23h angelehnt).
+    \item Core-Verfügbarkeit: mindestens 297 erfolgreiche Zyklen in 300 Start-/\\Nutzungszyklen.
+    \item Save/Load/Kauf: maximal 10 Fehlschläge in 2.000 Operationen.
+  \end{itemize}
+
+  \item Warum nicht exakt die Vergleichswerte übernehmen?
+  \begin{itemize}
+    \item Cloud-SLA-Werte (z. B. 99,95 \%) setzen eine hochredundante Serverarchitektur voraus; das ist für ein lokales Studienprojekt nicht direkt übertragbar.
+    \item Die NIST-Referenz ist für industrielle Qualifikationstests gedacht; wir übernehmen die Methodik (Konfidenz/MTTF-Kopplung), passen den Testumfang aber an den Projektkontext an.
+    \item Dadurch bleiben die Werte fachlich begründet und zugleich praktisch durchführbar.
+  \end{itemize}
+\end{enumerate}
+
+\section{Quellen}\label{sec:quellen}
+
+\begin{enumerate}
+  \item Nerz, Katharina: Software Engineering II, DHBW Stuttgart, Foliensatz "Verlässliche Systeme" (2026), Seiten 44-48 und 65-67 (Metriken, Betriebsprofil, Testdatensätze, typische Schwierigkeiten).
+  \item Sommerville, Ian: Software Engineering, 10. Edition, Abbildung 11.1 (nichtfunktionale Zuverlässigkeitsanforderungen am Beispiel Geldautomat).
+  \item Sommerville, Ian: Software Engineering, 10. Edition, Abbildung 11.14 (typische Verteilung von Eingaben je Betriebsprofil).
+  \item Amazon Web Services: \href{https://aws.amazon.com/gamelift/sla/}{Amazon GameLift Servers Service Level Agreement}, Last Updated March 6, 2025 (Region-Level 99,95 \%, Request-SLA 99,9 \%, Instance-Level 99,5 \%).
+  \item Android Developers (Google): \href{https://developer.android.com/topic/performance/vitals/crash}{Crashes / Android vitals} (Overall bad behavior threshold: 1,09 \% user-perceived crash rate).
+  \item Google: \href{https://sre.google/workbook/implementing-slos/}{Site Reliability Engineering Workbook, Kapitel "Implementing SLOs"} (100 \% als unzweckmäßiges Ziel; Empfehlung Rolling Window von 4 Wochen).
+  \item NIST/SEMATECH: \href{https://www.itl.nist.gov/div898/handbook/apr/section3/apr311.htm}{e-Handbook of Statistical Methods, 8.3.1.1 "Exponential life distribution tests"} (MTBF-Testfaktoren, z. B. 2,30 bei 90 \% Konfidenz und 0 erlaubten Fehlern).
+\end{enumerate}
+
+\end{document}

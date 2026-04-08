@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+        xmlns="http://javafx.com/javafx/21"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:id="rootPane"
+        fx:controller="com.morleman.microtron.controllers.LobbyController"
+        prefWidth="1280" prefHeight="720"
+        style="-fx-background-color: #000000;">
+
+        <Button fx:id="btnExitApp" text="[ X ]" onAction="#onExit"
+                        StackPane.alignment="CENTER">
+                <StackPane.margin>
+                        <Insets top="0" right="0" bottom="400" left="700"/>
+                </StackPane.margin>
+                <style>
+                        -fx-background-color: #000000;
+                        -fx-border-color: #FF2244;
+                        -fx-border-width: 2;
+                        -fx-text-fill: #FF2244;
+                        -fx-font-size: 13px;
+                        -fx-font-family: 'Courier New';
+                        -fx-font-weight: bold;
+                        -fx-cursor: hand;
+                        -fx-pref-width: 66;
+                        -fx-pref-height: 32;
+                        -fx-effect: dropshadow(gaussian, #FF2244, 8, 0.3, 0, 0);
+                </style>
+        </Button>
+
+    <!-- ══════════ LOBBY CONTENT (initially hidden) ══════════ -->
+        <VBox fx:id="lobbyContent" alignment="CENTER" spacing="18" maxWidth="1240" maxHeight="-Infinity"
+            StackPane.alignment="CENTER" visible="false">
+                                <padding><Insets top="24" right="0" bottom="24" left="0"/></padding>
+
+        <!-- ── EXIT BUTTON row ── -->
+        <HBox alignment="CENTER_RIGHT" prefWidth="1240">
+            <HBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                <Button text="◀  ZURÜCK" onAction="#onBackToModeSelect"
+                        style="-fx-background-color: #000000;
+                                -fx-border-color: #00FFFF;
+                                -fx-border-width: 2;
+                                -fx-text-fill: #00FFFF;
+                                -fx-font-size: 13px;
+                                -fx-font-family: 'Courier New';
+                                -fx-font-weight: bold;
+                                -fx-cursor: hand;
+                                -fx-pref-height: 32;"/>
+            </HBox>
+        </HBox>
+
+        <!-- ── TITLE ── -->
+        <Label fx:id="lblModeTitle" text="MULTIPLAYER"
+               style="-fx-font-size: 72px;
+                       -fx-font-family: 'Courier New';
+                       -fx-font-weight: bold;
+                       -fx-text-fill: #00FFFF;
+                       -fx-effect: dropshadow(gaussian, #00FFFF, 10, 0.3, 0, 0);"/>
+
+        <!-- Divider -->
+        <Region prefHeight="2" prefWidth="1240"
+                style="-fx-background-color: linear-gradient(to right, transparent, #00FFFF 30%, #00FFFF 70%, transparent);"/>
+
+        <!-- ── PLAYER COUNT ── -->
+        <HBox fx:id="playerCountBox" alignment="CENTER" spacing="20">
+            <Label text="SPIELER :"
+                   style="-fx-font-size: 18px;
+                           -fx-font-family: 'Courier New';
+                           -fx-font-weight: bold;
+                           -fx-text-fill: #00CCCC;"/>
+            <Button fx:id="btnDecrease" text="◀"
+                    onAction="#onDecrease"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #00FFFF;
+                            -fx-border-width: 2;
+                            -fx-text-fill: #00FFFF;
+                            -fx-font-size: 16px;
+                            -fx-font-family: 'Courier New';
+                            -fx-cursor: hand;
+                            -fx-pref-width: 44; -fx-pref-height: 36;"/>
+            <Label fx:id="lblPlayerCount" text="2"
+                   style="-fx-font-size: 28px;
+                           -fx-font-family: 'Courier New';
+                           -fx-font-weight: bold;
+                           -fx-text-fill: #00FFFF;
+                           -fx-pref-width: 44;
+                           -fx-alignment: CENTER;"/>
+            <Button text="▶"
+                    onAction="#onIncrease"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #00FFFF;
+                            -fx-border-width: 2;
+                            -fx-text-fill: #00FFFF;
+                            -fx-font-size: 16px;
+                            -fx-font-family: 'Courier New';
+                            -fx-cursor: hand;
+                            -fx-pref-width: 44; -fx-pref-height: 36;"/>
+        </HBox>
+
+        <!-- ── SPEED SELECTION ── -->
+        <HBox fx:id="speedSelectBox" alignment="CENTER" spacing="20">
+            <Label text="SPEED :"
+                   style="-fx-font-size: 18px;
+                           -fx-font-family: 'Courier New';
+                           -fx-font-weight: bold;
+                           -fx-text-fill: #00CCCC;"/>
+            <Button fx:id="btnSpeedSlow" text="SLOW"
+                    onAction="#onSelectSpeedSlow"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #00FFFF;
+                            -fx-text-fill: #00FFFF;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 86; -fx-pref-height: 36;"/>
+            <Button fx:id="btnSpeedRegular" text="REGULAR"
+                    onAction="#onSelectSpeedRegular"
+                    style="-fx-background-color: #00FFFF;
+                            -fx-border-color: #00FFFF;
+                            -fx-text-fill: #000000;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 86; -fx-pref-height: 36;"/>
+            <Button fx:id="btnSpeedFast" text="FAST"
+                    onAction="#onSelectSpeedFast"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #00FFFF;
+                            -fx-text-fill: #00FFFF;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 86; -fx-pref-height: 36;"/>
+        </HBox>
+
+        <!-- ── BOT DIFFICULTY ── -->
+        <HBox fx:id="botDifficultyBox" alignment="CENTER" spacing="20">
+            <Label text="BOT   :"
+                   style="-fx-font-size: 18px;
+                           -fx-font-family: 'Courier New';
+                           -fx-font-weight: bold;
+                           -fx-text-fill: #CC00CC;"/>
+            <Button fx:id="btnBotDifficultyEasy" text="EASY"
+                    onAction="#onSelectBotDifficultyEasy"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #FF00FF;
+                            -fx-text-fill: #FF00FF;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 86; -fx-pref-height: 36;"/>
+            <Button fx:id="btnBotDifficultyRegular" text="REGULAR"
+                    onAction="#onSelectBotDifficultyRegular"
+                    style="-fx-background-color: #FF00FF;
+                            -fx-border-color: #FF00FF;
+                            -fx-text-fill: #000000;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 86; -fx-pref-height: 36;"/>
+            <Button fx:id="btnBotDifficultyHard" text="HARD"
+                    onAction="#onSelectBotDifficultyHard"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #FF00FF;
+                            -fx-text-fill: #FF00FF;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 86; -fx-pref-height: 36;"/>
+        </HBox>
+
+        <!-- ── COLUMN HEADERS ── -->
+          <HBox prefWidth="1240" spacing="0"
+              style="-fx-border-color: transparent transparent #003333 transparent; -fx-border-width: 2;">
+            <padding><Insets bottom="6"/></padding>
+            <Label text="SPIELER"
+                   style="-fx-font-size: 14px; -fx-font-family: 'Courier New';
+                           -fx-text-fill: #005555; -fx-font-weight: bold;
+                           -fx-pref-width: 175;"/>
+            <Label fx:id="headerName" text="NAME"
+                   style="-fx-font-size: 14px; -fx-font-family: 'Courier New';
+                           -fx-text-fill: #005555; -fx-font-weight: bold;
+                           -fx-pref-width: 260;"/>
+            <Label fx:id="headerTeam" text="TEAM"
+                   style="-fx-font-size: 14px; -fx-font-family: 'Courier New';
+                           -fx-text-fill: #005555; -fx-font-weight: bold;
+                           -fx-pref-width: 130;"/>
+            <Label text="INPUT"
+                   style="-fx-font-size: 14px; -fx-font-family: 'Courier New';
+                           -fx-text-fill: #005555; -fx-font-weight: bold;
+                           -fx-pref-width: 195;"/>
+        </HBox>
+
+        <!-- ── PLAYER LIST ── -->
+                <VBox fx:id="playerListBox" spacing="8" prefWidth="1240">
+            <padding><Insets top="8" right="0" bottom="8" left="0"/></padding>
+        </VBox>
+
+        <!-- Divider -->
+        <Region prefHeight="2" prefWidth="1240"
+                style="-fx-background-color: linear-gradient(to right, transparent, #00FFFF 30%, #00FFFF 70%, transparent);"/>
+
+        <!-- ── START BUTTON ── -->
+        <Label fx:id="startErrorLabel" text=""
+               visible="false" managed="false"
+               style="-fx-text-fill: #FF4444;
+                       -fx-font-family: 'Courier New';
+                       -fx-font-size: 14px;
+                       -fx-font-weight: bold;
+                       -fx-effect: dropshadow(gaussian, #FF4444, 6, 0.3, 0, 0);"/>
+
+        <Button text="▶  SPIEL STARTEN"
+                onAction="#onStart"
+                style="-fx-background-color: #000000;
+                        -fx-border-color: #00FFFF;
+                        -fx-border-width: 3;
+                        -fx-text-fill: #00FFFF;
+                        -fx-font-size: 22px;
+                        -fx-font-family: 'Courier New';
+                        -fx-font-weight: bold;
+                        -fx-pref-width: 620;
+                        -fx-pref-height: 58;
+                        -fx-cursor: hand;
+                        -fx-effect: dropshadow(gaussian, #00FFFF, 14, 0.4, 0, 0);"/>
+    </VBox>
+
+    <!-- ══════════ MODE SELECTION SCREEN (initially visible) ══════════ -->
+                <VBox fx:id="modeSelectScreen" alignment="CENTER" spacing="30"
+                                        maxWidth="1100" maxHeight="-Infinity"
+                                        StackPane.alignment="CENTER">
+                                <padding><Insets top="0" right="0" bottom="0" left="0"/></padding>
+
+        <Label text="MICROTRON"
+               style="-fx-font-size: 72px;
+                       -fx-font-family: 'Courier New';
+                       -fx-font-weight: bold;
+                       -fx-text-fill: #00FFFF;
+                       -fx-effect: dropshadow(gaussian, #00FFFF, 10, 0.3, 0, 0);"/>
+
+        <Label text="—  W Ä H L E   D E I N E N   M O D U S  —"
+               style="-fx-font-size: 20px;
+                       -fx-font-family: 'Courier New';
+                       -fx-text-fill: #007A7A;
+                       -fx-letter-spacing: 6;"/>
+
+        <!-- Divider -->
+        <Region prefHeight="2" maxWidth="500"
+                style="-fx-background-color: linear-gradient(to right, transparent, #00FFFF 30%, #00FFFF 70%, transparent);"/>
+
+        <HBox alignment="CENTER" spacing="40">
+            <Button fx:id="btnSingleplayer" text="EINZELSPIELER"
+                    onAction="#onSelectSingleplayer"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #00FFFF;
+                            -fx-border-width: 3;
+                            -fx-text-fill: #00FFFF;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-size: 22px;
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 280;
+                            -fx-pref-height: 70;
+                            -fx-effect: dropshadow(gaussian, #00FFFF, 10, 0.3, 0, 0);"/>
+            <Button text="MEHRSPIELER"
+                    onAction="#onSelectMultiplayer"
+                    style="-fx-background-color: #000000;
+                            -fx-border-color: #00FFFF;
+                            -fx-border-width: 3;
+                            -fx-text-fill: #00FFFF;
+                            -fx-font-family: 'Courier New';
+                            -fx-font-size: 22px;
+                            -fx-font-weight: bold;
+                            -fx-cursor: hand;
+                            -fx-pref-width: 280;
+                            -fx-pref-height: 70;
+                            -fx-effect: dropshadow(gaussian, #00FFFF, 10, 0.3, 0, 0);"/>
+        </HBox>
+
+        <!-- Shop Button -->
+        <Button text="SHOP"
+                onAction="#onOpenShop"
+                style="-fx-background-color: #000000;
+                        -fx-border-color: #FFD700;
+                        -fx-border-width: 3;
+                        -fx-text-fill: #FFD700;
+                        -fx-font-family: 'Courier New';
+                        -fx-font-size: 22px;
+                        -fx-font-weight: bold;
+                        -fx-cursor: hand;
+                        -fx-pref-width: 280;
+                        -fx-pref-height: 50;
+                        -fx-effect: dropshadow(gaussian, #FFD700, 10, 0.3, 0, 0);"/>
+
+        <!-- Inventory Button -->
+        <Button text="INVENTAR"
+                onAction="#onOpenInventory"
+                style="-fx-background-color: #000000;
+                        -fx-border-color: #00FF00;
+                        -fx-border-width: 3;
+                        -fx-text-fill: #00FF00;
+                        -fx-font-family: 'Courier New';
+                        -fx-font-size: 22px;
+                        -fx-font-weight: bold;
+                        -fx-cursor: hand;
+                        -fx-pref-width: 280;
+                        -fx-pref-height: 50;
+                        -fx-effect: dropshadow(gaussian, #00FF00, 10, 0.3, 0, 0);">
+            <VBox.margin>
+                <Insets top="-10"/>
+            </VBox.margin>
+        </Button>
+    </VBox>
+</StackPane>

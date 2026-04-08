@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane prefWidth="1520" prefHeight="920"
+           style="-fx-background-color: #050510;"
+           xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.morleman.microtron.controllers.InventoryController">
+
+    <VBox alignment="CENTER" maxWidth="1420" maxHeight="-Infinity" StackPane.alignment="CENTER" spacing="18">
+        <padding><Insets top="24" right="0" bottom="24" left="0"/></padding>
+
+        <HBox alignment="CENTER_RIGHT" prefWidth="1380" minHeight="36" prefHeight="36" maxHeight="36">
+            <HBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                <Button text="◀  ZURÜCK" onAction="#onBack"
+                        style="-fx-background-color: #000000; -fx-border-color: #00FFFF; -fx-border-width: 2; -fx-text-fill: #00FFFF; -fx-font-family: 'Courier New'; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand; -fx-pref-height: 32;"/>
+            </HBox>
+        </HBox>
+
+        <Label text="INVENTAR"
+               style="-fx-font-size: 72px;
+                      -fx-font-family: 'Courier New';
+                      -fx-font-weight: bold;
+                      -fx-text-fill: #00FF00;
+                      -fx-effect: dropshadow(gaussian, #00FF00, 10, 0.3, 0, 0);"/>
+
+        <Region prefHeight="2" prefWidth="1380"
+                style="-fx-background-color: linear-gradient(to right, transparent, #00FF00 30%, #00FF00 70%, transparent);"/>
+
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;" VBox.vgrow="ALWAYS" prefHeight="650">
+            <content>
+                <VBox fx:id="itemsBox" alignment="CENTER" spacing="15" style="-fx-padding: 20;"/>
+            </content>
+        </ScrollPane>
+    </VBox>
+
+</StackPane>

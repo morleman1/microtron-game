@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Launcher",
+            "request": "launch",
+            "mainClass": "com.morleman.microtron/com.morleman.microtron.Launcher",
+            "vmArgs": "--enable-native-access=javafx.graphics,com.morleman.microtron,javafx.media,jinput --add-opens=java.base/java.lang=com.morleman.microtron  -Djava.library.path=${workspaceFolder}/target/classes/natives"
+        }
+    ]
+}

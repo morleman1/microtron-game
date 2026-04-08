@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Launcher" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.morleman.microtron.Launcher" />
+    <module name="MicroTron" />
+    <option name="VM_PARAMETERS" value="--enable-native-access=javafx.graphics,com.morleman.microtron,jinput --add-opens=java.base/java.lang=com.morleman.microtron --sun-misc-unsafe-memory-access=allow -Djava.library.path=$PROJECT_DIR$/target/classes/natives -Dnet.java.games.input.librarypath=$PROJECT_DIR$/target/classes/natives" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

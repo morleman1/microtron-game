@@ -1,0 +1,20 @@
+@startuml game-phase-state
+title GamePhase State Machine
+
+[*] --> LOBBY
+
+LOBBY --> COUNTDOWN : MainController.startGame()
+COUNTDOWN --> PLAYING : Countdown finished
+
+PLAYING --> PAUSED : ESC
+PAUSED --> COUNTDOWN : ESC (resume with countdown)
+
+PLAYING --> GAME_OVER : Timed mode expired
+PLAYING --> GAME_OVER : Kill target reached
+PLAYING --> GAME_OVER : Last survivor decided
+PLAYING --> GAME_OVER : All players dead (non-timed fallback)
+
+GAME_OVER --> COUNTDOWN : R restart
+GAME_OVER --> LOBBY : ESC / Main menu
+
+@enduml
