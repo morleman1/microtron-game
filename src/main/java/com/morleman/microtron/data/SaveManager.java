@@ -2,12 +2,16 @@ package com.morleman.microtron.data;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -31,6 +35,7 @@ public class SaveManager {
     private int coins = 0;
     private final Set<String> unlockedItems = new HashSet<>();
     private final Set<String> activeItems = new HashSet<>();
+    private final List<BestTime> bestTimes = new ArrayList<>();
     private final Object lock = new Object();
 
     private static final SaveManager INSTANCE = new SaveManager();
@@ -148,6 +153,39 @@ public class SaveManager {
         }
     }
 
+    public List<BestTime> getBestTimes() {
+        synchronized (lock) {
+            return List.copyOf(bestTimes);
+        }
+    }
+
+    /**
+     * @return rank (0-based) of the new time, or -1 if it did not make the list
+     */
+    public int recordBestTime(String playerName, double seconds) {
+        if (!(seconds > 0)) return -1;
+        BestTime entry = new BestTime(playerName, seconds, LocalDate.now());
+        synchronized (lock) {
+            List<BestTime> candidates = new ArrayList<>(bestTimes);
+            candidates.add(entry);
+            List<BestTime> ranked = BestTime.ranked(candidates);
+            int rank = indexOfInstance(ranked, entry);
+            if (rank < 0) return -1;
+
+            bestTimes.clear();
+            bestTimes.addAll(ranked);
+            save();
+            return rank;
+        }
+    }
+
+    private static int indexOfInstance(List<BestTime> times, BestTime entry) {
+        for (int i = 0; i < times.size(); i++) {
+            if (times.get(i) == entry) return i;
+        }
+        return -1;
+    }
+
     private void load() {
         synchronized (lock) {
             Path path = resolveLoadPath();
@@ -171,23 +209,33 @@ public class SaveManager {
                         unlockedItems.add(dis.readUTF());
                     }
 
-                    // Read active items (if future-compatible)
-                    if (dis.available() > 0) {
-                        try {
-                            int activeCount = dis.readInt();
-                            for (int i = 0; i < activeCount; i++) {
-                                activeItems.add(dis.readUTF());
-                            }
-                        } catch (java.io.IOException ignored) {
-                            // EOF or old parse format exception handled
-                        }
-                    }
+                    readOptionalSections(dis);
                 }
-            } catch (java.io.IOException | java.security.GeneralSecurityException | IllegalArgumentException e) {
+            } catch (java.io.IOException | java.security.GeneralSecurityException | IllegalArgumentException
+                     | java.time.DateTimeException e) {
                 LOG.log(Level.WARNING, "Failed to load save file from " + path + ". Resetting to defaults.", e);
                 resetToDefaults();
                 save();
             }
+        }
+    }
+
+    // Older save files end before these sections, so EOF there is not an error
+    private void readOptionalSections(DataInputStream dis) throws java.io.IOException {
+        try {
+            int activeCount = dis.readInt();
+            for (int i = 0; i < activeCount; i++) {
+                activeItems.add(dis.readUTF());
+            }
+
+            int bestTimeCount = dis.readInt();
+            List<BestTime> loaded = new ArrayList<>();
+            for (int i = 0; i < bestTimeCount; i++) {
+                loaded.add(new BestTime(dis.readUTF(), dis.readDouble(), LocalDate.ofEpochDay(dis.readLong())));
+            }
+            bestTimes.addAll(BestTime.ranked(loaded));
+        } catch (EOFException endOfOlderFormat) {
+            // keep what was read so far
         }
     }
 
@@ -212,6 +260,12 @@ public class SaveManager {
                     dos.writeInt(activeItems.size());
                     for (String item : activeItems) {
                         dos.writeUTF(item);
+                    }
+                    dos.writeInt(bestTimes.size());
+                    for (BestTime bestTime : bestTimes) {
+                        dos.writeUTF(bestTime.playerName());
+                        dos.writeDouble(bestTime.seconds());
+                        dos.writeLong(bestTime.date().toEpochDay());
                     }
                 }
             } catch (java.io.IOException | java.security.GeneralSecurityException | IllegalArgumentException e) {
@@ -252,5 +306,6 @@ public class SaveManager {
         coins = 0;
         unlockedItems.clear();
         activeItems.clear();
+        bestTimes.clear();
     }
 }

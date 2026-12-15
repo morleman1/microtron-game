@@ -1,6 +1,7 @@
 package com.morleman.microtron.rendering;
 
 import java.net.URL;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,6 +13,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.morleman.microtron.catalog.Catalogs;
+import com.morleman.microtron.data.BestTime;
 import com.morleman.microtron.game.FreezeItemFieldZone;
 import com.morleman.microtron.game.GameState;
 import com.morleman.microtron.game.SlowItemFieldZone;
@@ -52,6 +54,8 @@ public class GameRenderer {
 
     private static final String BIKE_SPRITE = "/assets/img/player/bike.png";
     private static final String ITEM_ICON_DIR = "/assets/img/items/";
+    private static final DateTimeFormatter BEST_TIME_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final int BEST_TIME_NAME_WIDTH = 10;
     private static final Map<Class<? extends Item>, String> ITEM_ICON_FILES = Map.of(
             ShieldItem.class, "shield.png",
             SlowItemField.class, "time.png",
@@ -68,6 +72,7 @@ public class GameRenderer {
     private Label            survivalTimeLabel;
     private Label            liveTimerLabel;
     private VBox             liveLeaderboard;
+    private VBox             bestTimesBox;
     private final List<Label> leaderboardLabels = new ArrayList<>();
 
     private final Map<Player, ImageView> playerSprites = new HashMap<>();
@@ -201,9 +206,54 @@ public class GameRenderer {
             topRightBox.getChildren().add(liveLeaderboard);
         }
 
+        if (gameState.isSingleplayer()) {
+            bestTimesBox = new VBox(2);
+            bestTimesBox.setAlignment(Pos.TOP_RIGHT);
+            bestTimesBox.setPadding(new Insets(8, 0, 0, 0));
+            topRightBox.getChildren().add(bestTimesBox);
+        }
+
         StackPane.setAlignment(topRightBox, Pos.TOP_RIGHT);
         StackPane.setMargin(topRightBox, new Insets(14, 20, 0, 0));
         overlayPane.getChildren().add(topRightBox);
+    }
+
+    /**
+     * @param highlightRank rank to emphasize as the new entry, or -1 for none
+     */
+    public void showBestTimes(List<BestTime> times, int highlightRank) {
+        if (bestTimesBox == null) return;
+        bestTimesBox.getChildren().clear();
+
+        Label header = new Label("BESTZEITEN");
+        header.setStyle(
+                "-fx-text-fill: #888888; -fx-font-size: 13px; " +
+                "-fx-font-family: 'Courier New'; -fx-font-weight: bold; " +
+                "-fx-effect: dropshadow(gaussian, #000000, 3, 0.8, 0, 0);");
+        bestTimesBox.getChildren().add(header);
+
+        for (int rank = 0; rank < BestTime.MAX_ENTRIES; rank++) {
+            String text = rank < times.size()
+                    ? formatBestTime(rank, times.get(rank))
+                    : String.format("%d. %-" + BEST_TIME_NAME_WIDTH + "s %7s  %10s", rank + 1, "--", "--", "--");
+            String color = rank == highlightRank ? "#FFD700" : "#AAAAAA";
+
+            Label entry = new Label(text);
+            entry.setStyle(
+                    "-fx-text-fill: " + color + "; -fx-font-size: 14px; " +
+                    "-fx-font-family: 'Courier New'; -fx-font-weight: bold; " +
+                    "-fx-effect: dropshadow(gaussian, #000000, 3, 0.8, 0, 0);");
+            bestTimesBox.getChildren().add(entry);
+        }
+    }
+
+    private static String formatBestTime(int rank, BestTime time) {
+        String name = time.playerName();
+        if (name.length() > BEST_TIME_NAME_WIDTH) {
+            name = name.substring(0, BEST_TIME_NAME_WIDTH - 1) + "\u2026";
+        }
+        return String.format("%d. %-" + BEST_TIME_NAME_WIDTH + "s %7.2f s  %s",
+                rank + 1, name, time.seconds(), time.date().format(BEST_TIME_DATE));
     }
 
     public void addPlayer(Player player) {
@@ -356,6 +406,7 @@ public class GameRenderer {
             }
         }
         leaderboardLabels.clear();
+        bestTimesBox = null;
         playerSprites.clear();
         playerColors.clear();
         prevAlive.clear();

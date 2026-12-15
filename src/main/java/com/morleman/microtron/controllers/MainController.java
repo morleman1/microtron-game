@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import com.morleman.microtron.data.SaveManager;
 import com.morleman.microtron.game.GameEngine;
 import com.morleman.microtron.game.GamePhase;
 import com.morleman.microtron.game.GameState;
@@ -61,6 +62,7 @@ public class MainController {
     private GameRenderer       renderer;
     private InputManager       inputManager;
     private boolean            resizeHandlersRegistered = false;
+    private boolean            bestTimeRecorded = false;
 
     private VBox                        pauseOverlay;
     private EventHandler<KeyEvent>      escHandler;
@@ -101,6 +103,8 @@ public class MainController {
         for (Player p : gameState.getPlayers()) {
             renderer.addPlayer(p);
         }
+        bestTimeRecorded = false;
+        renderer.showBestTimes(SaveManager.getInstance().getBestTimes(), -1);
 
         gameEngine = new GameEngine(gameState);
         gameEngine.start();
@@ -292,6 +296,13 @@ public class MainController {
     }
 
     private void onFrame() {
+        if (gameState.isGameOver() && gameState.isSingleplayer() && !bestTimeRecorded) {
+            bestTimeRecorded = true;
+            SaveManager saveManager = SaveManager.getInstance();
+            String playerName = gameState.getPlayers().getFirst().getName();
+            int rank = saveManager.recordBestTime(playerName, gameState.getSurvivalTimeSec());
+            renderer.showBestTimes(saveManager.getBestTimes(), rank);
+        }
         if (gameState.isGameOver() && inputManager.consumeKey(KeyCode.R)) {
             startGame(stage, playerConfigs, matchMode, timedDurationSec, killTarget);
         }

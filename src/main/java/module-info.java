@@ -16,6 +16,7 @@ module com.morleman.microtron {
     // Needed for reflective JUnit test discovery/execution in JPMS runtimes
     // that do not inherit Maven Surefire --add-opens arguments.
     opens com.morleman.microtron.catalog;
+    opens com.morleman.microtron.data;
     exports com.morleman.microtron.game;
     opens com.morleman.microtron.game;
     exports com.morleman.microtron.input;
