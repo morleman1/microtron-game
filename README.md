@@ -12,7 +12,7 @@
 
 ## Projektüberblick (Strukturell)
 
-MicroTron ist ein Java-21-/JavaFX-Projekt mit Maven. Für den schnellen Überblick ist die relevante Struktur unten als Dateibaum mit Bedeutung dargestellt.
+MicroTron ist ein Java-25-/JavaFX-Projekt mit Maven. Für den schnellen Überblick ist die relevante Struktur unten als Dateibaum mit Bedeutung dargestellt.
 
 ```text
 microtron/

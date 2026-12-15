@@ -36,7 +36,7 @@ function Resolve-JPackagePath {
         return $cmd.Source
     }
 
-    throw "jpackage.exe not found. Set JAVA_HOME to a full JDK (21+), or add jpackage to PATH."
+    throw "jpackage.exe not found. Set JAVA_HOME to a full JDK (25+), or add jpackage to PATH."
 }
 
 function New-WindowsIconFromPng {
